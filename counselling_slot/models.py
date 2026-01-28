@@ -1,0 +1,61 @@
+from django.db import models
+
+from accounts.models import User
+
+class Counsellor(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    specialization = models.CharField(max_length=150)
+    is_active = models.BooleanField(default=True)
+    
+class Slot(models.Model):
+    MODE_CHOICES = (
+        ('online', 'Online'),
+        ('offline', 'Offline'),
+    )
+
+    counsellor = models.ForeignKey(Counsellor, on_delete=models.CASCADE)
+    date = models.DateField()
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    mode = models.CharField(max_length=20, choices=MODE_CHOICES)
+    is_available = models.BooleanField(default=True)
+    
+    
+class Booking(models.Model):
+    STATUS_CHOICES = (
+        ('scheduled', 'Scheduled'),
+        ('completed', 'Completed'),
+        ('cancelled', 'Cancelled'),
+    )
+
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='student_bookings')
+    slot = models.ForeignKey(Slot, on_delete=models.CASCADE)
+    counsellor = models.ForeignKey(Counsellor, on_delete=models.CASCADE)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    meeting_link = models.URLField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    
+class CounsellingNote(models.Model):
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
+    counsellor = models.ForeignKey(Counsellor, on_delete=models.CASCADE)
+    notes = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class FollowUp(models.Model):
+    STATUS_CHOICES = (
+        ('pending', 'Pending'),
+        ('completed', 'Completed'),
+    )
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
+    followup_date = models.DateTimeField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+
+    
+
+
+    
+
