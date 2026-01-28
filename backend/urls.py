@@ -8,5 +8,7 @@ urlpatterns = [
     path('api/program-package/', include('program_package.urls')),
     path("api/exam/", include("exam.urls")),
     path('api/payment/', include('payment.urls')),
+    path('api/counselling_slot/', include('counselling_slot.urls')),
+    
 
 ]

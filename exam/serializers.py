@@ -8,7 +8,7 @@ from exam.models import Exam, UserExam
 class ExamCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Exam
-        fields = ("id", "name", "provider", "instructions", "exam_link", "is_active")
+        fields = ("id", "name", "provider", "instructions", "exam_link", "is_active", "created_at")
         
 class UserMiniSerializer(serializers.ModelSerializer):
     class Meta:

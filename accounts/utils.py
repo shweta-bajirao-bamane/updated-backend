@@ -95,6 +95,8 @@ ROLE_PREFIX = {
     "admin": "ADM",
     "student": "STU",
     "parent": "PAR",
+    "lead_counsellor": "LCNS",
+    "counsellor": "CNS",
 }
 
 def generate_role_id(role_name, model, field_name):

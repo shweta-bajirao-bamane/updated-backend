@@ -8,6 +8,7 @@ class Exam(models.Model):
     instructions = models.TextField(blank=True)
     exam_link = models.URLField(blank=True)
     is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.name

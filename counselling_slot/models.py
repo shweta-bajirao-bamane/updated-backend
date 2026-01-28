@@ -13,13 +13,33 @@ class Slot(models.Model):
         ('offline', 'Offline'),
     )
 
-    counsellor = models.ForeignKey(Counsellor, on_delete=models.CASCADE)
+    lead_counsellor = models.ForeignKey(
+        Counsellor,
+        on_delete=models.CASCADE,
+        related_name="lead_slots"
+    )
+
+    normal_counsellor = models.ForeignKey(
+        Counsellor,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="normal_slots"
+    )
+
     date = models.DateField()
     start_time = models.TimeField()
-    end_time = models.TimeField()
+    # end_time = models.TimeField()
     mode = models.CharField(max_length=20, choices=MODE_CHOICES)
+    duration_minutes = models.PositiveIntegerField()
     is_available = models.BooleanField(default=True)
-    
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "slots"
+
     
 class Booking(models.Model):
     STATUS_CHOICES = (

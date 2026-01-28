@@ -19,6 +19,14 @@ class IsAdmin(BasePermission):
             and request.user.role.name in ['admin']
         )
 
+class IsLeadCounsellor(BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role
+            and request.user.role.name in ['lead_counsellor']
+        )
 
 class IsCounsellor(BasePermission):
     def has_permission(self, request, view):
@@ -26,7 +34,7 @@ class IsCounsellor(BasePermission):
             request.user
             and request.user.is_authenticated
             and request.user.role
-            and request.user.role.name in ['counsellor', 'lead_counsellor']
+            and request.user.role.name in ['counsellor']
         )
 
 
