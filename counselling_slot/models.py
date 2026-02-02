@@ -14,13 +14,13 @@ class Slot(models.Model):
     )
 
     lead_counsellor = models.ForeignKey(
-        Counsellor,
+        User,
         on_delete=models.CASCADE,
         related_name="lead_slots"
     )
 
     normal_counsellor = models.ForeignKey(
-        Counsellor,
+        User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -28,8 +28,8 @@ class Slot(models.Model):
     )
 
     date = models.DateField()
-    start_time = models.TimeField()
-    # end_time = models.TimeField()
+    start_time = models.CharField(max_length=150, blank=True, null=True)
+    end_time = models.CharField(max_length=150, null=True, blank=True)
     mode = models.CharField(max_length=20, choices=MODE_CHOICES)
     duration_minutes = models.PositiveIntegerField()
     is_available = models.BooleanField(default=True)
@@ -47,12 +47,21 @@ class Booking(models.Model):
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled'),
     )
+    
+    MODE_CHOICES = (
+        ('online', 'Online'),
+        ('offline', 'Offline'),
+    )
 
     student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='student_bookings')
     slot = models.ForeignKey(Slot, on_delete=models.CASCADE)
-    counsellor = models.ForeignKey(Counsellor, on_delete=models.CASCADE)
+    lead_counsellor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='lead_bookings')
+    normal_counsellor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='normal_bookings')
+
     status = models.CharField(max_length=20, choices=STATUS_CHOICES)
-    meeting_link = models.URLField(blank=True)
+    mode = models.CharField(max_length=20, choices=MODE_CHOICES)
+    date = models.DateField(blank=True, null=True)
+    meeting_link = models.URLField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     

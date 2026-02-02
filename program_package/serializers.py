@@ -97,6 +97,7 @@ class PackageCreateSerializer(serializers.ModelSerializer):
 class PackageListSerializer(serializers.ModelSerializer):
     program = serializers.SerializerMethodField()
     active_users = serializers.IntegerField(read_only=True)
+    features = serializers.SerializerMethodField()  # include features like POST response
 
     class Meta:
         model = Package
@@ -106,7 +107,8 @@ class PackageListSerializer(serializers.ModelSerializer):
             "price",
             "is_active",
             "program",
-            "active_users"
+            "active_users",
+            "features"
         ]
 
     def get_program(self, obj):
@@ -114,3 +116,13 @@ class PackageListSerializer(serializers.ModelSerializer):
             "id": obj.program.id,
             "name": obj.program.name
         }
+
+    def get_features(self, obj):
+        # Convert all related features to desired format
+        return [
+            {
+                "id": feature.id,
+                "description": feature.description
+            }
+            for feature in obj.packagefeature_set.all()
+        ]

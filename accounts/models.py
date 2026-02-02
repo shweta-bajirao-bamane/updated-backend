@@ -31,13 +31,14 @@ class UserManager(BaseUserManager):
 
 class Role(models.Model):
     ROLE_CHOICES = (
-        ('super_admin', 'Super Admin'),
+        ('superadmin', 'Super Admin'),
         ('admin', 'Admin'),
         ('counsellor', 'Counsellor'),
         ('lead_counsellor', 'Lead Counsellor'),
         ('student', 'Student'),
         ('parent', 'Parent'),
         ('free_user', 'Free User'),
+        ('ui_ux', 'UI/UX')
     )
 
     name = models.CharField(max_length=50, choices=ROLE_CHOICES, unique=True)

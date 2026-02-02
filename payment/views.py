@@ -89,51 +89,68 @@ class PaymentCreateAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+        
+    def delete(self, request, pk):
+        """
+        Delete Payment
+        """
+        payment = get_object_or_404(Payment, pk=pk)
 
-
-class PaymentUpdateAPIView(APIView):
-    """
-    Admin updates payment status / verification
-    """
-
-    def put(self, request, payment_id):
-        try:
-            payment = Payment.objects.select_for_update().get(id=payment_id)
-        except Payment.DoesNotExist:
-            return Response(
-                {"message": "Payment not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        old_status = payment.status
-        data = request.data
-
-        for field in [
-            "amount",
-            "payment_type",
-            "method",
-            "status",
-            "transaction_id",
-            "proof_file",
-        ]:
-            if field in data:
-                setattr(payment, field, data[field])
-
-        if "status" in data:
-            payment.verified_by = request.user
-
-        payment.save()
+        with transaction.atomic():
+            payment.delete()
 
         return Response(
             {
                 "success": True,
-                "message": "Payment updated successfully",
-                "old_status": old_status,
-                "new_status": payment.status,
-                "data": PaymentResponseSerializer(payment).data
+                "message": "Payment deleted successfully"
             },
             status=status.HTTP_200_OK
         )
+
+
+# class PaymentUpdateAPIView(APIView):
+#     """
+#     Admin updates payment status / verification
+#     """
+
+#     def put(self, request, payment_id):
+#         try:
+#             payment = Payment.objects.select_for_update().get(id=payment_id)
+#         except Payment.DoesNotExist:
+#             return Response(
+#                 {"message": "Payment not found"},
+#                 status=status.HTTP_404_NOT_FOUND
+#             )
+
+#         old_status = payment.status
+#         data = request.data
+
+#         for field in [
+#             "amount",
+#             "payment_type",
+#             "method",
+#             "status",
+#             "transaction_id",
+#             "proof_file",
+#         ]:
+#             if field in data:
+#                 setattr(payment, field, data[field])
+
+#         if "status" in data:
+#             payment.verified_by = request.user
+
+#         payment.save()
+
+#         return Response(
+#             {
+#                 "success": True,
+#                 "message": "Payment updated successfullyyyyyyyyyyyy",
+#                 "old_status": old_status,
+#                 "new_status": payment.status,
+#                 "data": PaymentResponseSerializer(payment).data
+#             },
+#             status=status.HTTP_200_OK
+#         )
 
 
 class VerifyPaymentAPIView(APIView):
@@ -232,7 +249,7 @@ class PaymentListAPIView(APIView):
     """
     Get all payments with user, package price, and status details.
     """
-    permission_classes = [IsAdmin | IsSuperAdmin]  # or IsAdmin | IsSuperAdmin
+    permission_classes = [IsAdmin | IsSuperAdmin]  
 
     def get(self, request):
         payments = Payment.objects.select_related(

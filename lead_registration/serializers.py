@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from accounts.models import User
-from lead_registration.models import Lead
+from lead_registration.models import Lead, StudentAcademicHistory
 from program_package.models import Package, Program, UserProgramPackage
 from program_package.serializers import PackageSerializer, ProgramSerializer
 
@@ -24,6 +24,7 @@ class LeadSerializer(serializers.ModelSerializer):
             'status',
             'date',
         )
+        read_only_fields = ('status',) 
 
     def validate_phone(self, value):
         if value and not value.isdigit():
@@ -75,4 +76,17 @@ class UserProgramPackageResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProgramPackage
         fields = ['program', 'package']
+        
+class StudentAcademicHistorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentAcademicHistory
+        fields = (
+            'id',
+            'academic_stage',
+            'start_year',
+            'end_year',
+            'is_current',
+            'created_at',
+            'updated_at',
+        )
 

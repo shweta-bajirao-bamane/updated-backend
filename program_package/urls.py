@@ -1,6 +1,6 @@
 from django.urls import path
 
-from program_package.views import  AddProgramAPIView, PackageCreateAPIView, PackageListAPIView, ProgramListAPIView, UpdateProgramAPIView
+from program_package.views import  AddProgramAPIView, DashboardCountAPIView, PackageCreateAPIView, PackageListAPIView, ProgramListAPIView, UpdateProgramAPIView
 
 
 urlpatterns = [
@@ -12,6 +12,8 @@ urlpatterns = [
     path("create-packages/", PackageCreateAPIView.as_view()),
     path("packages/<int:pk>/", PackageCreateAPIView.as_view()),
     path("get-packages/", PackageListAPIView.as_view()),
+    
+    path("dashboard/counts/", DashboardCountAPIView.as_view(), name="dashboard-counts"),
 
 
     # path('update-packages/<int:package_id>/', AddPackageAPIView.as_view(), name='add-package'),

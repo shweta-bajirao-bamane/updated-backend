@@ -25,7 +25,7 @@ class Lead(models.Model):
     email = models.EmailField(blank=True, null=True)
     program = models.ForeignKey(Program, on_delete=models.CASCADE)
     source = models.CharField(max_length=20, blank=True, null=True, choices=SOURCE_CHOICES)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='enquiry')
     date = models.DateField(blank=True, null=True)
     assigned_admin = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, related_name='assigned_leads'

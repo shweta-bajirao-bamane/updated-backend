@@ -4,9 +4,10 @@ from django.shortcuts import get_object_or_404, render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import  IsAuthenticated
 
 from accounts.permissions import IsAdmin, IsSuperAdmin
-from program_package.models import Package, PackageFeature, Program
+from program_package.models import Package, PackageFeature, Program, UserProgramPackage
 from program_package.serializers import PackageCreateSerializer, PackageListSerializer, PackageSerializer, ProgramListSerializer, ProgramSerializer
 from django.db.models import Count
 
@@ -15,7 +16,7 @@ class ProgramListAPIView(APIView):
     """
     List all programs with enrolled users count
     """
-
+    permission_classes = [IsAuthenticated]
     def get(self, request):
         programs = Program.objects.annotate(
             enrolled_users=Count("userprogrampackage", distinct=True)
@@ -36,7 +37,8 @@ class AddProgramAPIView(APIView):
     """
     API to allow super_admin users to create a new Program.
     """
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [IsSuperAdmin | IsAdmin ]
+    
 
     def post(self, request):
         serializer = ProgramSerializer(data=request.data)
@@ -234,6 +236,7 @@ class PackageListAPIView(APIView):
         packages = (
             Package.objects
             .select_related("program")
+            .prefetch_related("packagefeature_set")  # improve query for features
             .annotate(
                 active_users=Count("userprogrampackage")
             )
@@ -250,6 +253,25 @@ class PackageListAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+        
+class DashboardCountAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        total_programs = Program.objects.count()
+        total_packages = Package.objects.count()
+        total_enrolled_students = (
+            UserProgramPackage.objects
+            .values("user")
+            .distinct()
+            .count()
+        )
+
+        return Response({
+            "total_programs": total_programs,
+            "total_packages": total_packages,
+            "total_enrolled_students": total_enrolled_students
+        })
 
 
 

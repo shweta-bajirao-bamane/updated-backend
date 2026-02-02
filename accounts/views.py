@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -11,12 +11,128 @@ from datetime import timedelta
 from django.contrib.auth.hashers import make_password
 
 from accounts.permissions import IsAdmin, IsSuperAdmin
-from accounts.serializers import UserSerializer
+from accounts.serializers import PermissionSerializer, RolePermissionSerializer, RoleSerializer, StudentListSerializer, UserSerializer
+from lead_registration.models import StudentProfile
 from program_package.models import UserProgramPackage
 
-from .models import PasswordResetOTP, Role, User
+from .models import PasswordResetOTP, Permission, Role, RolePermission, User
 from .utils import  generate_otp, generate_role_id, send_otp_email, send_password_reset_email
 
+
+class RoleListCreateAPIView(APIView):
+    """
+    GET /roles
+    POST /roles
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        roles = Role.objects.all()
+        serializer = RoleSerializer(roles, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        serializer = RoleSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {"message": "Role created successfully", "data": serializer.data},
+                status=status.HTTP_201_CREATED
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class RoleUpdateAPIView(APIView):
+    """
+    PUT /roles/{role_id}
+    """
+    permission_classes = [AllowAny]
+    def put(self, request, role_id):
+        role = get_object_or_404(Role, id=role_id)
+        serializer = RoleSerializer(role, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {"message": "Role updated successfully", "data": serializer.data},
+                status=status.HTTP_200_OK
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+class PermissionListCreateAPIView(APIView):
+    """
+    GET /permissions
+    POST /permissions
+    """
+    permission_classes = [AllowAny]
+    def get(self, request):
+        permissions = Permission.objects.all()
+        serializer = PermissionSerializer(permissions, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        serializer = PermissionSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {"message": "Permission created successfully", "data": serializer.data},
+                status=status.HTTP_201_CREATED
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+class AssignPermissionsToRoleAPIView(APIView):
+    """
+    POST /roles/{role_id}/permissions
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request, role_id):
+        role = get_object_or_404(Role, id=role_id)
+        permission_ids = request.data.get("permission_ids", [])
+
+        if not permission_ids:
+            return Response(
+                {"message": "permission_ids is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        created_permissions = []
+
+        for perm_id in permission_ids:
+            permission = get_object_or_404(Permission, id=perm_id)
+            obj, created = RolePermission.objects.get_or_create(
+                role=role,
+                permission=permission
+            )
+            if created:
+                created_permissions.append(permission.code)
+
+        return Response(
+            {
+                "message": "Permissions assigned successfully",
+                "assigned_permissions": created_permissions
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class RolePermissionListAPIView(APIView):
+    """
+    GET /roles/{role_id}/permissions
+    """
+    permission_classes = [AllowAny]
+    def get(self, request, role_id):
+        role = get_object_or_404(Role, id=role_id)
+        role_permissions = RolePermission.objects.filter(role=role)
+        serializer = RolePermissionSerializer(role_permissions, many=True)
+
+        return Response(
+            {
+                "role": role.name,
+                "permissions": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
 
 class AdminStaffRegisterAPIView(APIView):
     permission_classes = [AllowAny]
@@ -291,7 +407,7 @@ class LoginAPIView(APIView):
         actual_role = user.role.name
 
         # 2️⃣ Role validation
-        admin_roles = ["super_admin", "admin", "lead_counsellor", "counsellor"]
+        admin_roles = ["superadmin", "admin", "lead_counsellor", "counsellor"]
         if actual_role in admin_roles:
             if not requested_role:
                 return Response({"error": "Role is required for admin login"}, status=400)
@@ -302,7 +418,7 @@ class LoginAPIView(APIView):
 
         # 3️⃣ Determine role-specific user ID
         response_user_id = None
-        if actual_role in ["super_admin", "admin", "counsellor"]:
+        if actual_role in ["superadmin", "admin", "counsellor"]:
             if not user.public_id:
                 user.public_id = generate_role_id(actual_role, User, "public_id")
                 user.save()
@@ -538,23 +654,46 @@ class AdminUserListAPIView(APIView):
         }, status=200)
         
         
+# class StudentListAPIView(APIView):
+#     """
+#     Returns a list of users with the 'student' role 
+#     """
+#     permission_classes = [IsAdmin  | IsSuperAdmin]
+
+#     def get(self, request):
+#         # Filter users with role 'student'
+#         students = User.objects.filter(role__name='student')  # adjust field name if needed
+#         serializer = UserSerializer(students, many=True)
+#         return Response(
+#             {
+#                 "success": True,
+#                 "data": serializer.data,
+#                 "message": "List of student users"
+#             },
+#             status=status.HTTP_200_OK
+#         )
+
+      
 class StudentListAPIView(APIView):
     """
-    Returns a list of users with the 'student' role 
+    Fetch students with profile, program, package, exams, payment, sessions
     """
-    permission_classes = [IsAdmin  | IsSuperAdmin]
+    permission_classes = [IsAdmin | IsSuperAdmin]
 
     def get(self, request):
-        # Filter users with role 'student'
-        students = User.objects.filter(role__name='student')  # adjust field name if needed
-        serializer = UserSerializer(students, many=True)
+        students = (
+            User.objects
+            .filter(role__name="student")
+            .select_related()
+        )
+        students = StudentProfile.objects.select_related("user")
+        serializer = StudentListSerializer(students, many=True)
+
         return Response(
             {
                 "success": True,
+                "message": "Student list fetched successfully",
                 "data": serializer.data,
-                "message": "List of student users"
             },
             status=status.HTTP_200_OK
         )
-
-      

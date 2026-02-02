@@ -6,7 +6,7 @@ class IsSuperAdmin(BasePermission):
             request.user
             and request.user.is_authenticated
             and request.user.role
-            and request.user.role.name in ['super_admin']
+            and request.user.role.name in ['superadmin']
         )
 
 

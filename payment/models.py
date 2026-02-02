@@ -5,13 +5,14 @@ from program_package.models import Package
 
 class Payment(models.Model):
     METHOD_CHOICE = (
-        ("online", "Online"),
-        ("offline", "Offline")
+        
+        ("cash", "Cash"),
+        ("upi", "Upi")
     )
     
     PAYMENTTYPE_CHOICE = (
-        ("cash", "Cash"),
-        ("upi", "Upi")
+        ("online", "Online"),
+        ("offline", "Offline")
     )
     
     STATUS_CHOICE = (
