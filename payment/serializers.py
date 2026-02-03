@@ -1,18 +1,52 @@
 from rest_framework import serializers
 
 from accounts.models import User
+from lead_registration.models import StudentProfile
 from payment.models import Payment
 
 from rest_framework import serializers
 
 from program_package.models import Package
-from .models import Payment
+from .models import Payment, PaymentLog
+
+# class PaymentCreateSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Payment
+#         fields = [
+#             "user",          # ✅ accept from form-data
+#             "package",
+#             "amount",
+#             "payment_type",
+#             "method",
+#             "transaction_id",
+#             "payment_date",
+#             "proof_file",
+#         ]
+
+#     def validate(self, data):
+#         if data["method"] == "online" and not data.get("transaction_id"):
+#             raise serializers.ValidationError(
+#                 {"transaction_id": "Transaction ID is required for online payments"}
+#             )
+#         return data
+
 
 class PaymentCreateSerializer(serializers.ModelSerializer):
+    student_profile = serializers.PrimaryKeyRelatedField(
+        queryset=StudentProfile.objects.all(),
+        write_only=True
+    )
+
+    transaction_id = serializers.CharField(
+        required=False,
+        allow_blank=False,
+        allow_null=True
+    )
+
     class Meta:
         model = Payment
         fields = [
-            "user",          # ✅ accept from form-data
+            "student_profile",
             "package",
             "amount",
             "payment_type",
@@ -23,11 +57,24 @@ class PaymentCreateSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, data):
-        if data["method"] == "online" and not data.get("transaction_id"):
-            raise serializers.ValidationError(
-                {"transaction_id": "Transaction ID is required for online payments"}
-            )
+        method = data.get("method")
+        transaction_id = data.get("transaction_id")
+
+        if method == "upi" and not transaction_id:
+            raise serializers.ValidationError({
+                "transaction_id": "Transaction ID is required for UPI payments."
+            })
+
+        if method != "upi":
+            data["transaction_id"] = None
+
         return data
+
+    def create(self, validated_data):
+        student_profile = validated_data.pop("student_profile")
+        validated_data["user"] = student_profile.user
+        return super().create(validated_data)
+
 
 
 class UserMiniSerializer(serializers.ModelSerializer):
@@ -104,3 +151,27 @@ class PaymentListSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
+        
+        
+class PaymentLogSerializer(serializers.ModelSerializer):
+    changed_by = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PaymentLog
+        fields = [
+            "id",
+            "old_status",
+            "new_status",
+            "changed_by",
+            "changed_at",
+            "created_at"
+        ]
+
+    def get_changed_by(self, obj):
+        if obj.changed_by:
+            return {
+                "id": obj.changed_by.id,
+                "name": f"{obj.changed_by.first_name} {obj.changed_by.last_name}",
+                "email": obj.changed_by.email
+            }
+        return None

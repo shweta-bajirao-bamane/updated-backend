@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from accounts.models import User
-from lead_registration.models import Lead, StudentAcademicHistory
+from lead_registration.models import Hobby, Lead, Stream, StudentAcademicHistory, StudentHobby, StudentStream, StudentSubjectPreference, Subject
 from program_package.models import Package, Program, UserProgramPackage
 from program_package.serializers import PackageSerializer, ProgramSerializer
 
@@ -89,4 +89,54 @@ class StudentAcademicHistorySerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         )
+        
+class StreamSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Stream
+        fields = ("id", "name")
+
+class StudentStreamSerializer(serializers.ModelSerializer):
+    stream_detail = StreamSerializer(source="stream", read_only=True)
+
+    class Meta:
+        model = StudentStream
+        fields = ("id", "stream", "stream_detail", "created_at")
+        read_only_fields = ("created_at",)
+        
+class SubjectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subject
+        fields = ("id", "name")
+
+class StudentSubjectPreferenceSerializer(serializers.ModelSerializer):
+    subject_detail = SubjectSerializer(source="subject", read_only=True)
+
+    class Meta:
+        model = StudentSubjectPreference
+        fields = (
+            "id",
+            "subject",
+            "subject_detail",
+            "preference_type",
+            "created_at",
+        )
+        
+class HobbySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Hobby
+        fields = ("id", "name")
+        
+class StudentHobbySerializer(serializers.ModelSerializer):
+    hobby_detail = HobbySerializer(source="hobby", read_only=True)
+
+    class Meta:
+        model = StudentHobby
+        fields = (
+            "id",
+            "hobby",
+            "hobby_detail",
+            "created_at",
+        )
+
+
 

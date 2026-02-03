@@ -383,14 +383,79 @@ class AdminStaffRegisterAPIView(APIView):
 #             "message": "Login Successfully.",
 #         }, status=status.HTTP_200_OK)
 
+# class LoginAPIView(APIView):
+#     permission_classes = [AllowAny]
+
+#     # 🔑 Login API: generates new JWT tokens and returns user info
+#     def post(self, request):
+#         email = request.data.get("email")
+#         password = request.data.get("password")
+#         requested_role = request.data.get("role")  # optional, required for admin
+
+#         # 1️⃣ Validate credentials
+#         if not email or not password:
+#             return Response({"error": "Email and password are required"}, status=400)
+
+#         user = authenticate(username=email, password=password)
+#         if not user:
+#             return Response({"error": "Invalid credentials"}, status=401)
+#         if not user.is_active:
+#             return Response({"error": "Account is inactive"}, status=403)
+#         if not user.role:
+#             return Response({"error": "User role not assigned. Contact admin."}, status=403)
+
+#         actual_role = user.role.name
+
+#         # 2️⃣ Role validation
+#         admin_roles = ["superadmin", "admin", "lead_counsellor", "counsellor"]
+#         if actual_role in admin_roles:
+#             if not requested_role:
+#                 return Response({"error": "Role is required for admin login"}, status=400)
+#             if requested_role != actual_role:
+#                 return Response({"error": "Role mismatch. Access denied."}, status=403)
+#         elif actual_role not in ["student", "parent"]:
+#             return Response({"error": "Invalid user role"}, status=403)
+
+#         # 3️⃣ Determine role-specific user ID
+#         response_user_id = None
+#         if actual_role in ["superadmin", "admin", "counsellor"]:
+#             if not user.public_id:
+#                 user.public_id = generate_role_id(actual_role, User, "public_id")
+#                 user.save()
+#             response_user_id = user.public_id
+#         elif actual_role == "student":
+#             if not hasattr(user, "studentprofile"):
+#                 return Response({"error": "Student profile not found"}, status=404)
+#             response_user_id = user.studentprofile.id
+#         elif actual_role == "parent":
+#             if not hasattr(user, "parentprofile"):
+#                 return Response({"error": "Parent profile not found"}, status=404)
+#             response_user_id = user.parentprofile.id
+
+#         # 4️⃣ Generate fresh JWT tokens
+#         refresh = RefreshToken.for_user(user)
+
+#         return Response(
+#             {
+#                 "access": str(refresh.access_token),   # use this token in Authorization header
+#                 "refresh": str(refresh),               # store securely for refresh
+#                 "user": {
+#                     "email": user.email,
+#                     "role": actual_role,
+#                     "user_id": response_user_id,
+#                 },
+#                 "message": "Login Successfully.",
+#             },
+#             status=status.HTTP_200_OK,
+#         )
+
+
 class LoginAPIView(APIView):
     permission_classes = [AllowAny]
 
-    # 🔑 Login API: generates new JWT tokens and returns user info
     def post(self, request):
         email = request.data.get("email")
         password = request.data.get("password")
-        requested_role = request.data.get("role")  # optional, required for admin
 
         # 1️⃣ Validate credentials
         if not email or not password:
@@ -404,16 +469,12 @@ class LoginAPIView(APIView):
         if not user.role:
             return Response({"error": "User role not assigned. Contact admin."}, status=403)
 
-        actual_role = user.role.name
+        # 2️⃣ Determine actual role automatically
+        actual_role = user.role.name  # role from DB
 
-        # 2️⃣ Role validation
-        admin_roles = ["superadmin", "admin", "lead_counsellor", "counsellor"]
-        if actual_role in admin_roles:
-            if not requested_role:
-                return Response({"error": "Role is required for admin login"}, status=400)
-            if requested_role != actual_role:
-                return Response({"error": "Role mismatch. Access denied."}, status=403)
-        elif actual_role not in ["student", "parent"]:
+        # Optional: Restrict login for unknown roles
+        allowed_roles = ["superadmin", "admin", "lead_counsellor", "counsellor", "student", "parent"]
+        if actual_role not in allowed_roles:
             return Response({"error": "Invalid user role"}, status=403)
 
         # 3️⃣ Determine role-specific user ID
@@ -437,11 +498,11 @@ class LoginAPIView(APIView):
 
         return Response(
             {
-                "access": str(refresh.access_token),   # use this token in Authorization header
-                "refresh": str(refresh),               # store securely for refresh
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
                 "user": {
                     "email": user.email,
-                    "role": actual_role,
+                    "role": actual_role,          # automatically returned
                     "user_id": response_user_id,
                 },
                 "message": "Login Successfully.",

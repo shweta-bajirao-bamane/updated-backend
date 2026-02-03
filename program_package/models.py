@@ -55,7 +55,7 @@ class PackageExam(models.Model):
     package = models.ForeignKey(Package,on_delete=models.CASCADE,related_name="package_exams")
     exam = models.ForeignKey(Exam,on_delete=models.CASCADE,related_name="exam_packages")
     is_mandatory = models.BooleanField(default=False)
-    sequence_order = models.PositiveIntegerField()
+    sequence_order = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -66,5 +66,4 @@ class PackageExam(models.Model):
     def __str__(self):
         return f"{self.package} - {self.exam} (Order {self.sequence_order})"
     
-
 
